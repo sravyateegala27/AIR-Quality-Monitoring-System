@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Profile - Air Quality Monitoring</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fa;
+      margin: 0;
+      padding: 30px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      color: #003366;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #007bff;
+      color: white;
+    }
+    .status {
+      padding: 5px 8px;
+      border-radius: 6px;
+      color: white;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>👤 Profile & Saved AQI Locations</h2>
+    
+    <table id="profileTable">
+      <thead>
+        <tr>
+          <th>City / Area</th>
+          <th>Latitude</th>
+          <th>Longitude</th>
+          <th>Last AQI</th>
+          <th>Status</th>
+          <th>Last Updated</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadProfileData() {
+      const res = await fetch('/api/profile_data');
+      const data = await res.json();
+      const tbody = document.querySelector("#profileTable tbody");
+      tbody.innerHTML = "";
+
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+        const status = getAQIStatus(row.aqi);
+        const color = getAQIColor(row.aqi);
+
+        tr.innerHTML = `
+          <td>${row.city}</td>
+          <td>${row.lat.toFixed(2)}</td>
+          <td>${row.lon.toFixed(2)}</td>
+          <td><strong>${row.aqi}</strong></td>
+          <td><span class="status" style="background:${color}">${status}</span></td>
+          <td>${row.timestamp}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function getAQIColor(aqi) {
+      if (aqi <= 50) return "green";
+      if (aqi <= 100) return "yellow";
+      if (aqi <= 150) return "orange";
+      if (aqi <= 200) return "red";
+      if (aqi <= 300) return "purple";
+      return "maroon";
+    }
+
+    function getAQIStatus(aqi) {
+      if (aqi <= 50) return "Good";
+      if (aqi <= 100) return "Moderate";
+      if (aqi <= 150) return "Unhealthy (Sensitive)";
+      if (aqi <= 200) return "Unhealthy";
+      if (aqi <= 300) return "Very Unhealthy";
+      return "Hazardous";
+    }
+
+    window.onload = loadProfileData;
+  </script>
+</body>
+</html>

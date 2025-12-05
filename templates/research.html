@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Research Dashboard - Air Quality Trends</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.1"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h2 {
+      color: #004aad;
+      text-align: center;
+    }
+    canvas {
+      margin-top: 20px;
+      width: 100%;
+      height: 400px;
+    }
+    #lastUpdated {
+      text-align: center;
+      font-size: 14px;
+      color: gray;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>📈 Air Quality Research Dashboard</h2>
+    <p style="text-align:center;">Showing the last 24 hours of AQI data logged by the system.</p>
+    <canvas id="aqiChart"></canvas>
+    <p id="lastUpdated">Last updated: --</p>
+  </div>
+
+  <script>
+    const ctx = document.getElementById("aqiChart").getContext("2d");
+    let chart;
+
+    async function fetchHistory() {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+
+      const timestamps = data.map(item => item.timestamp);
+      const aqiValues = data.map(item => item.aqi);
+
+      if (chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: timestamps,
+          datasets: [{
+            label: "Air Quality Index (AQI)",
+            data: aqiValues,
+            borderColor: "#007bff",
+            backgroundColor: "rgba(0, 123, 255, 0.1)",
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            x: {
+              ticks: { maxTicksLimit: 10 },
+              title: { display: true, text: "Time (Last 24 Hours)" }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 400,
+              title: { display: true, text: "AQI Level" },
+              grid: { color: "#ddd" }
+            }
+          },
+          plugins: {
+            legend: { display: true },
+            tooltip: { mode: "index" },
+            annotation: {
+              annotations: {
+                good: {
+                  type: 'line',
+                  yMin: 50,
+                  yMax: 50,
+                  borderColor: 'green',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Good (0-50)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'green',
+                    color: 'white'
+                  }
+                },
+                moderate: {
+                  type: 'line',
+                  yMin: 100,
+                  yMax: 100,
+                  borderColor: 'yellow',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Moderate (51-100)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'gold',
+                    color: 'black'
+                  }
+                },
+                unhealthySensitive: {
+                  type: 'line',
+                  yMin: 150,
+                  yMax: 150,
+                  borderColor: 'orange',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Unhealthy for Sensitive (101-150)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'orange',
+                    color: 'white'
+                  }
+                },
+                unhealthy: {
+                  type: 'line',
+                  yMin: 200,
+                  yMax: 200,
+                  borderColor: 'red',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Unhealthy (151-200)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'red',
+                    color: 'white'
+                  }
+                },
+                veryUnhealthy: {
+                  type: 'line',
+                  yMin: 300,
+                  yMax: 300,
+                  borderColor: 'purple',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Very Unhealthy (201-300)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'purple',
+                    color: 'white'
+                  }
+                },
+                hazardous: {
+                  type: 'line',
+                  yMin: 400,
+                  yMax: 400,
+                  borderColor: 'maroon',
+                  borderWidth: 2,
+                  label: {
+                    content: 'Hazardous (301+)',
+                    enabled: true,
+                    position: 'end',
+                    backgroundColor: 'maroon',
+                    color: 'white'
+                  }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      document.getElementById("lastUpdated").textContent =
+        "Last updated: " + new Date().toLocaleTimeString();
+    }
+
+    // Initial load
+    fetchHistory();
+    // Auto-refresh every 5 minutes
+    setInterval(fetchHistory, 300000);
+  </script>
+</body>
+</html>

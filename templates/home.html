@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Welcome to the Air Quality Monitoring System</h2>
+<p>Real-time air quality updates</p>
+
+<!-- 🌍 Live AQI Section -->
+<div id="aqi-section" style="
+  background:white;
+  padding:20px;
+  margin-top:20px;
+  border-radius:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+  max-width:600px;
+">
+  <h3>🌍 Current Air Quality Data</h3>
+  <p><strong>Location:</strong> <span id="city">Detecting...</span></p>
+  <p><strong>Coordinates:</strong> <span id="coords">-</span></p>
+  <p><strong>Air Quality Index (AQI):</strong> <span id="aqi">-</span></p>
+
+  <!-- 🌈 AQI Indicator Bar -->
+  <div style="margin-top:15px;">
+    <div style="background: linear-gradient(to right, 
+                #00e400 0%, 
+                #ffff00 25%, 
+                #ff7e00 50%, 
+                #ff0000 75%, 
+                #8f3f97 90%, 
+                #7e0023 100%);
+                height: 40px;
+                border-radius: 10px;
+                position: relative;
+                overflow: hidden;">
+      
+      <div id="indicator" style="
+          position:absolute;
+          top:0;
+          height:100%;
+          width:6px;
+          background:black;
+          border-radius:3px;
+          left:0%;
+          transition:left 0.6s ease;">
+      </div>
+      
+      <!-- 🧾 Category text inside the bar -->
+      <div id="aqi-text" style="
+          position:absolute;
+          width:100%;
+          text-align:center;
+          color:white;
+          font-weight:bold;
+          line-height:40px;
+          text-shadow:1px 1px 2px rgba(0,0,0,0.6);
+          font-size:18px;">
+          Loading...
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:5px;">
+      <span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300+</span>
+    </div>
+  </div>
+</div>
+
+<script>
+async function fetchAQI(lat, lon) {
+  try {
+    const res = await fetch(`/api/aqi?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    if (data.error) {
+      document.getElementById("aqi-text").textContent = "Error fetching AQI";
+      return;
+    }
+
+    const aqi = data.aqi;
+    const city = data.city;
+
+    document.getElementById("city").textContent = city;
+    document.getElementById("coords").textContent = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    document.getElementById("aqi").textContent = aqi;
+
+    // Define AQI levels and colors
+    let category = "";
+    let textColor = "white";
+
+    if (aqi <= 50) category = "Good 🌱";
+    else if (aqi <= 100) category = "Moderate 😐";
+    else if (aqi <= 150) category = "Unhealthy for Sensitive Groups 😷";
+    else if (aqi <= 200) category = "Unhealthy 🚫";
+    else if (aqi <= 300) category = "Very Unhealthy ☠️";
+    else category = "Hazardous 💀";
+
+    document.getElementById("aqi-text").textContent = category;
+    document.getElementById("aqi-text").style.color = textColor;
+
+    // Move AQI indicator on the bar (max 300)
+    const indicator = document.getElementById("indicator");
+    let leftPercent = Math.min((aqi / 300) * 100, 100);
+    indicator.style.left = leftPercent + "%";
+
+  } catch (err) {
+    console.error("Error fetching AQI:", err);
+    document.getElementById("aqi-text").textContent = "Error loading data";
+  }
+}
+
+function getLocationAndFetch() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        fetchAQI(lat, lon);
+      },
+      (err) => {
+        document.getElementById("aqi-text").textContent = "Location access denied.";
+      }
+    );
+  } else {
+    document.getElementById("aqi-text").textContent = "Geolocation not supported.";
+  }
+}
+
+// Initial call + auto-refresh every 60 seconds
+getLocationAndFetch();
+setInterval(getLocationAndFetch, 60000);
+</script>
+
+<!-- 💬 Chatbot Widget (unchanged) -->
+<div id="chatbot" style="
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 320px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+">
+  <div style="background:#1976d2; color:white; padding:10px; border-top-left-radius:12px; border-top-right-radius:12px;">
+    🤖 Air Quality Chatbot
+  </div>
+  <div id="chatbox" style="padding:10px; height:280px; overflow-y:auto; border-bottom:1px solid #ccc;">
+    <div><b>Bot:</b> Hi there! 👋 How can I help you today?</div>
+  </div>
+  <div style="display:flex;">
+    <input id="userInput" type="text" placeholder="Type your message..." 
+           style="flex:1; padding:8px; border:none; border-top:1px solid #ccc;">
+    <button onclick="sendMessage()" 
+            style="background:#1976d2; color:white; border:none; padding:8px 12px; cursor:pointer;">
+      Send
+    </button>
+  </div>
+</div>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const chatbox = document.getElementById('chatbox');
+  const userMsg = input.value.trim();
+  if (!userMsg) return;
+
+  chatbox.innerHTML += `<div><b>You:</b> ${userMsg}</div>`;
+  input.value = "";
+
+  const res = await fetch('/chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message: userMsg})
+  });
+  const data = await res.json();
+
+  chatbox.innerHTML += `<div><b>Bot:</b> ${data.response}</div>`;
+  chatbox.scrollTop = chatbox.scrollHeight;
+}
+</script>
+{% endblock %}

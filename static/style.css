@@ -1,0 +1,4 @@
+body{font-family:Arial;background:#eef;margin:0}
+header{background:#005bbb;color:#fff;padding:10px;display:flex;justify-content:space-between;align-items:center}
+nav a{color:white;margin:0 10px;text-decoration:none}
+.container{padding:20px}
